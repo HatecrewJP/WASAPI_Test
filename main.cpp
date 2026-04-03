@@ -220,26 +220,37 @@ int main(){
     
     IAudioRenderClient *RenderClient = 0;
     hr = CurrentAudioClient->GetService(__uuidof(IAudioRenderClient),(void**)&RenderClient);
+    float Volume = 1.0f;
     
-    float *AudioBufferData = 0;
-    //Assert that the wave format is 32-bit float
-    Assert(sizeof(*AudioBufferData)*8==WaveFormat->wBitsPerSample);
-    hr = RenderClient->GetBuffer(FramesToWrite,(BYTE**)&AudioBufferData);
-    
-    float *Sample = AudioBufferData;
-    float PitchHz = 61.0f;
-    float ToneVolume = 1;
-    float WavePeriod = (float)WaveFormat->nSamplesPerSec / PitchHz;
-    float tSine = 0;
-    for(int i = 0; i < FramesToWrite; i++){
-        float SineValue = sinf(tSine);
-        float Value = SineValue * ToneVolume;
-        *Sample++=Value;
-        *Sample++=Value;
-        tSine += 2.0f * PI32 * 1.0f/WavePeriod;
+    ISimpleAudioVolume *SimpleAudioVolume = 0;
+    hr = CurrentAudioClient->GetService(__uuidof(ISimpleAudioVolume),(void**)&SimpleAudioVolume);
+    for(int i = 0; i < 5; i++){
+        float *AudioBufferData = 0;
+        //Assert that the wave format is 32-bit float
+        Assert(sizeof(*AudioBufferData)*8==WaveFormat->wBitsPerSample);
+        
+        hr = RenderClient->GetBuffer(FramesToWrite,(BYTE**)&AudioBufferData);
+        
+        float *Sample = AudioBufferData;
+        float PitchHz = 61.0f;
+        float WavePeriod = (float)WaveFormat->nSamplesPerSec / PitchHz;
+        float tSine = 0;
+        for(int i = 0; i < FramesToWrite; i++){
+            float SineValue = sinf(tSine);
+            float Value = SineValue;
+            *Sample++=Value;
+            *Sample++=Value;
+            tSine += 2.0f * PI32 * 1.0f/WavePeriod;
+        }
+        hr = RenderClient->ReleaseBuffer(FramesToWrite,0);
+        int SleepMS = BufferDuration / REFTIMES_PER_SEC *  1000;
+        hr = CurrentAudioClient->Start();
+        
+        Volume-= 0.1f;
+        SimpleAudioVolume->SetMasterVolume(Volume,0);
+        Sleep(SleepMS);
     }
-    hr = RenderClient->ReleaseBuffer(FramesToWrite,0);
-    int SleepMS = BufferDuration / REFTIMES_PER_SEC *  1000;
-    hr = CurrentAudioClient->Start();
-    Sleep(SleepMS);
+    
+    
+    
 }

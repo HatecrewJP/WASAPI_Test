@@ -12,7 +12,7 @@ if exist %CL_CACHE% (
 	echo set INCLUDE=!INCLUDE!>> %CL_CACHE%
 )
 
-
+if not exist bin mkdir bin
 
 set Libs=Ole32.lib
 set opts=-MTd -nologo -Zi
